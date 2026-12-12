@@ -1,0 +1,48 @@
+name: Build BYD iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: Build iOS IPA (unsigned arm64)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out source bundle
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Unpack source and 3D widget assets
+        shell: bash
+        run: |
+          unzip -oq source.zip
+          if [ -f DoubleDWidgets/widget-3d-assets.zip ]; then
+            unzip -oq DoubleDWidgets/widget-3d-assets.zip -d DoubleDWidgets/Assets.xcassets/
+            unzip -oq DoubleDWidgets/widget-3d-assets.zip -d DoubleD/Assets.xcassets/
+          fi
+      - name: Build and package unsigned iOS IPA
+        shell: bash
+        run: bash scripts/build-ipa.sh
+      - name: Save iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DoubleD-iOS-IPA
+          path: |
+            build/DoubleD-unsigned.ipa
+            build/ipa-build-info.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Save IPA build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DoubleD-IPA-logs
+          path: |
+            build/xcodebuild-ipa.log
+            build/ipa-build-info.txt
+          if-no-files-found: warn
+          retention-days: 7
